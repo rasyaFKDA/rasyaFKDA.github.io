@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Password Policy Analyzer</title>
+<style>
+:root{
+  --bg:#f5f6fa; --card:#ffffff; --text:#1c2033; --muted:#646b85; --line:#e2e5f0;
+  --accent:#4f46e5; --accent-soft:#eceafd; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --bar:#c7c9f2; color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12141f;--card:#1b1e2e;--text:#e8eaf6;--muted:#9aa1bf;--line:#2b2f45;
+  --accent:#8b86ff;--accent-soft:#272a4a;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--bar:#3a3d66;color-scheme:dark;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 24px}
+.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+label:first-of-type{margin-top:0}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.row{display:flex;justify-content:space-between;align-items:baseline}
+.big{font-size:1.4rem;font-weight:700;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
+  padding:6px 12px;cursor:pointer;font-weight:500;font-size:.9rem}
+.chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
+.chip small{color:var(--muted)}
+select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media (max-width:520px){.stats{grid-template-columns:1fr}}
+.stat{background:var(--accent-soft);border-radius:10px;padding:12px}
+.stat span{display:block;font-size:.75rem;color:var(--muted)}
+.stat b{font-size:1.15rem;word-break:break-word}
+.badge{display:inline-block;margin-top:14px;padding:5px 12px;border-radius:999px;font-weight:700;font-size:.85rem;color:#fff}
+.formula{margin-top:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;
+  background:var(--bg);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre}
+.note{color:var(--muted);font-size:.85rem;margin:10px 0 0}
+.full{margin-top:16px}
+.bars .br{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:.85rem}
+@media (max-width:520px){.bars .br{grid-template-columns:100px 1fr 56px}}
+.track{background:var(--bg);border-radius:6px;height:16px;overflow:hidden}
+.fill{height:100%;background:var(--bar);border-radius:6px}
+.br.me .fill{background:var(--accent)}
+.br.me{font-weight:700}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;font-size:.95rem}
+button:hover{opacity:.9}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85rem}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
+footer{color:var(--muted);font-size:.8rem;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Password Policy Analyzer</h1>
+  <p class="sub">Struktur Diskret: rule of product and inclusion-exclusion applied to password security.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Policy input</h2>
+      <div class="row"><label for="len">Password length</label><span class="big" id="lenVal">8</span></div>
+      <input type="range" id="len" min="4" max="24" value="8">
+
+      <label>Character classes</label>
+      <div class="chips" id="chips">
+        <label class="chip"><input type="checkbox" value="lower" checked> a-z <small>26</small></label>
+        <label class="chip"><input type="checkbox" value="upper" checked> A-Z <small>26</small></label>
+        <label class="chip"><input type="checkbox" value="digit" checked> 0-9 <small>10</small></label>
+        <label class="chip"><input type="checkbox" value="symbol"> !@# <small>25</small></label>
+      </div>
+
+      <label class="chip" style="margin-top:14px;border-radius:10px">
+        <input type="checkbox" id="req" checked> Require at least one of each selected class
+      </label>
+
+      <label for="rate">Attacker speed</label>
+      <select id="rate">
+        <option value="1e4">10,000 guesses/sec (online, rate-limited)</option>
+        <option value="1e9">1 billion guesses/sec (single GPU)</option>
+        <option value="1e10" selected>10 billion guesses/sec (strong attacker)</option>
+        <option value="1e12">1 trillion guesses/sec (GPU cluster)</option>
+      </select>
+    </section>
+
+    <section class="card">
+      <h2>Result</h2>
+      <div class="stats">
+        <div class="stat"><span>Valid passwords</span><b id="count">-</b></div>
+        <div class="stat"><span>Entropy</span><b id="bits">-</b></div>
+        <div class="stat"><span>Avg. crack time</span><b id="time">-</b></div>
+      </div>
+      <span class="badge" id="badge">-</span>
+      <div class="formula" id="formula"></div>
+      <p class="note">Assumes the password is chosen uniformly at random. Real users pick predictable passwords, so dictionary attacks are faster than these numbers.</p>
+    </section>
+  </div>
+
+  <section class="card full">
+    <h2>Policy comparison (entropy in bits)</h2>
+    <div class="bars" id="bars"></div>
+    <p class="note">Longer passwords grow the search space exponentially. Extra classes only grow the base.</p>
+  </section>
+
+  <section class="card full">
+    <h2>Model verification</h2>
+    <p class="note" style="margin-top:0">Checks the inclusion-exclusion formula against brute-force enumeration of every possible string.</p>
+    <button id="verify">Run verification</button>
+    <table id="vtable" hidden>
+      <thead><tr><th>Case</th><th>Formula</th><th>Brute force</th><th>Match</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <footer>Group project, Struktur Diskret 2026/2027. Counting is done with BigInt, so numbers are exact.</footer>
+</div>
+
+<script>
+const CL = {lower:26, upper:26, digit:10, symbol:25};
+const SETS = {
+  lower:"abcdefghijklmnopqrstuvwxyz", upper:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+  digit:"0123456789", symbol:"!@#$%^&*()-_=+[]{};:,.<>?"
+};
+
+/* Inclusion-exclusion: sum over subsets S of required classes of (-1)^|S| (N - sum|c in S|)^L */
+function countValid(L, cls, req){
+  const n = cls.reduce((a,c)=>a+CL[c],0);
+  const R = req ? cls : [];
+  let total = 0n;
+  for(let m=0; m < (1<<R.length); m++){
+    let rem = n, bits = 0;
+    for(let i=0;i<R.length;i++) if(m>>i & 1){ rem -= CL[R[i]]; bits++; }
+    const term = BigInt(rem) ** BigInt(L);
+    total += (bits % 2) ? -term : term;
+  }
+  return total;
+}
+
+function log10Big(b){
+  const s = b.toString();
+  if(s.length <= 15) return Math.log10(Number(s));
+  return Math.log10(Number(s.slice(0,15))) + (s.length - 15);
+}
+const bitsOf = b => b > 0n ? log10Big(b) * 3.321928095 : 0;
+
+function fmtBig(b){
+  const s = b.toString();
+  if(s.length <= 9) return Number(s).toLocaleString("en-US");
+  return s[0] + "." + s.slice(1,4) + " x 10^" + (s.length-1);
+}
+
+function fmtTime(sec){
+  const y = 365*24*3600;
+  if(sec >= 1000*y) return (sec/y).toExponential(2) + " years";
+  if(sec >= y) return (sec/y).toLocaleString("en-US",{maximumFractionDigits:1}) + " years";
+  if(sec >= 86400) return (sec/86400).toLocaleString("en-US",{maximumFractionDigits:1}) + " days";
+  if(sec >= 3600) return (sec/3600).toFixed(1) + " hours";
+  if(sec >= 60) return (sec/60).toFixed(1) + " minutes";
+  if(sec >= 1) return sec.toFixed(1) + " seconds";
+  return "< 1 second";
+}
+
+function strength(bits){
+  if(bits < 40) return ["Weak","var(--bad)"];
+  if(bits < 60) return ["Fair","var(--warn)"];
+  if(bits < 80) return ["Strong","var(--good)"];
+  return ["Very strong","var(--good)"];
+}
+
+const $ = id => document.getElementById(id);
+const selected = () => [...document.querySelectorAll("#chips input:checked")].map(i=>i.value);
+
+function update(){
+  const L = +$("len").value;
+  $("lenVal").textContent = L;
+  const cls = selected(), req = $("req").checked, rate = +$("rate").value;
+  if(cls.length === 0){
+    $("count").textContent = $("bits").textContent = $("time").textContent = "-";
+    $("badge").textContent = "Pick a class"; $("badge").style.background = "var(--muted)";
+    $("formula").textContent = ""; drawBars(null); return;
+  }
+  const n = cls.reduce((a,c)=>a+CL[c],0);
+  const count = countValid(L, cls, req);
+  const bits = bitsOf(count);
+  $("count").textContent = count > 0n ? fmtBig(count) : "0 (impossible)";
+  $("bits").textContent = bits.toFixed(1) + " bits";
+  $("time").textContent = count > 0n ? fmtTime(Number(count)/2/rate) : "-";
+  const [label,color] = strength(bits);
+  $("badge").textContent = label; $("badge").style.background = color;
+  $("formula").textContent = req && cls.length > 1
+    ? "N = " + n + ", L = " + L + ", required = " + cls.length + " classes\n" +
+      "valid = sum over S of (-1)^|S| (N - |S chars|)^L\n" +
+      "      = " + (1<<cls.length) + " terms, computed exactly with BigInt"
+    : "valid = N^L = " + n + "^" + L + "  (rule of product)";
+  drawBars({name:"Your policy", L, cls, req});
+}
+
+const PRESETS = [
+  {name:"6 lowercase", L:6, cls:["lower"], req:false},
+  {name:"8 lower+digit", L:8, cls:["lower","digit"], req:false},
+  {name:"8, all 4 classes", L:8, cls:["lower","upper","digit","symbol"], req:true},
+  {name:"12, all 4 classes", L:12, cls:["lower","upper","digit","symbol"], req:true},
+  {name:"16 lowercase", L:16, cls:["lower"], req:false}
+];
+
+function drawBars(me){
+  const rows = me ? [...PRESETS, Object.assign({me:true}, me)] : PRESETS;
+  const max = 100;
+  $("bars").innerHTML = rows.map(p=>{
+    const b = bitsOf(countValid(p.L, p.cls, p.req));
+    return '<div class="br'+(p.me?' me':'')+'"><span>'+p.name+'</span>'+
+      '<div class="track"><div class="fill" style="width:'+Math.min(100,b/max*100)+'%"></div></div>'+
+      '<span>'+b.toFixed(1)+'</span></div>';
+  }).join("");
+}
+
+/* Brute-force check: enumerate all strings over the alphabet, test the policy directly */
+function brute(L, names){
+  const alpha = [], gid = [];
+  names.forEach((nm,g)=>{ for(const ch of SETS[nm]){ alpha.push(ch); gid.push(g); } });
+  const base = alpha.length, full = (1<<names.length) - 1;
+  const total = base ** L;
+  let count = 0;
+  for(let n=0;n<total;n++){
+    let t=n, mask=0;
+    for(let i=0;i<L;i++){ mask |= 1 << gid[t % base]; t = (t/base)|0; }
+    if(mask === full) count++;
+  }
+  return count;
+}
+
+$("verify").onclick = () => {
+  const btn = $("verify"); btn.disabled = true; btn.textContent = "Running...";
+  setTimeout(()=>{
+    const cases = [[4,["lower","digit"]],[4,["lower","upper","digit"]],[3,["upper","digit","symbol"]]];
+    const tb = $("vtable").querySelector("tbody");
+    tb.innerHTML = cases.map(([L,names])=>{
+      const f = countValid(L,names,true), b = brute(L,names);
+      const ok = f === BigInt(b);
+      return "<tr><td>L="+L+", "+names.join("+")+"</td><td>"+f.toLocaleString("en-US")+"</td><td>"+
+        b.toLocaleString("en-US")+'</td><td class="'+(ok?"ok":"no")+'">'+(ok?"match":"differ")+"</td></tr>";
+    }).join("");
+    $("vtable").hidden = false;
+    btn.disabled = false; btn.textContent = "Run verification again";
+  }, 30);
+};
+
+["len","req","rate"].forEach(id => $(id).addEventListener("input", update));
+$("chips").addEventListener("change", update);
+update();
+</script>
+</body>
+</html>
