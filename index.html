@@ -4,124 +4,216 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Password Policy Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Hanken+Grotesk:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f5f6fa; --card:#ffffff; --text:#1c2033; --muted:#646b85; --line:#e2e5f0;
-  --accent:#4f46e5; --accent-soft:#eceafd; --good:#16a34a; --warn:#d97706; --bad:#dc2626;
-  --bar:#c7c9f2; color-scheme:light;
+  --panel:#0b4f5c; --panel-deep:#083a44; --on-panel:#f2fbfc; --on-panel-dim:#a9d3d9; --panel-line:rgba(242,251,252,.28);
+  --bg:#eef2f3; --surface:#ffffff; --ink:#0d1b1f; --muted:#51666b; --line:#d3dde0;
+  --me:#0b4f5c; --others:#9fb3b8;
+  --bad:#b4281f; --warn:#e9a912; --good:#1a7a43; --great:#0f5f32;
+  --zone-weak:#f6dedb; --zone-fair:#f8ecc9; --zone-strong:#dcefe2; --zone-great:#c3e3cf;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+  color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#12141f;--card:#1b1e2e;--text:#e8eaf6;--muted:#9aa1bf;--line:#2b2f45;
-  --accent:#8b86ff;--accent-soft:#272a4a;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--bar:#3a3d66;color-scheme:dark;}
+  :root{
+    --panel:#0a4450; --panel-deep:#062c34;
+    --bg:#0b1517; --surface:#12201f; --ink:#e6f1f2; --muted:#93acb0; --line:#25393b;
+    --me:#6fd3e3; --others:#4a6468;
+    --bad:#ff8a80; --warn:#f2bf3c; --good:#6fd29a; --great:#8fe3b2;
+    --zone-weak:#2d1a1a; --zone-fair:#2b2512; --zone-strong:#14281d; --zone-great:#173626;
+    color-scheme:dark;
+  }
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
-.wrap{max-width:980px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:1.6rem;margin:0 0 4px}
-.sub{color:var(--muted);margin:0 0 24px}
-.grid{display:grid;grid-template-columns:1fr 1.2fr;gap:16px}
-@media (max-width:760px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
-.card h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
-label{display:block;font-weight:600;margin:14px 0 6px}
-label:first-of-type{margin-top:0}
-input[type=range]{width:100%;accent-color:var(--accent)}
-.row{display:flex;justify-content:space-between;align-items:baseline}
-.big{font-size:1.4rem;font-weight:700;color:var(--accent)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
-  padding:6px 12px;cursor:pointer;font-weight:500;font-size:.9rem}
-.chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent)}
-.chip small{color:var(--muted)}
-select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-@media (max-width:520px){.stats{grid-template-columns:1fr}}
-.stat{background:var(--accent-soft);border-radius:10px;padding:12px}
-.stat span{display:block;font-size:.75rem;color:var(--muted)}
-.stat b{font-size:1.15rem;word-break:break-word}
-.badge{display:inline-block;margin-top:14px;padding:5px 12px;border-radius:999px;font-weight:700;font-size:.85rem;color:#fff}
-.formula{margin-top:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;
-  background:var(--bg);border-radius:8px;padding:10px;overflow-x:auto;white-space:pre}
-.note{color:var(--muted);font-size:.85rem;margin:10px 0 0}
-.full{margin-top:16px}
-.bars .br{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:.85rem}
-@media (max-width:520px){.bars .br{grid-template-columns:100px 1fr 56px}}
-.track{background:var(--bg);border-radius:6px;height:16px;overflow:hidden}
-.fill{height:100%;background:var(--bar);border-radius:6px}
-.br.me .fill{background:var(--accent)}
-.br.me{font-weight:700}
-button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer;font-size:.95rem}
-button:hover{opacity:.9}
-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:.85rem}
-th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line)}
-th:first-child,td:first-child{text-align:left}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 var(--body);font-variant-numeric:tabular-nums}
+::selection{background:var(--panel);color:var(--on-panel)}
+:focus-visible{outline:2px solid var(--me);outline-offset:3px}
+.shell{display:grid;grid-template-columns:minmax(320px,390px) minmax(0,1fr);min-height:100vh}
+@media (max-width:860px){.shell{grid-template-columns:1fr}}
+
+/* ---------- control panel ---------- */
+aside{background:var(--panel);color:var(--on-panel);padding:40px 32px 40px;position:sticky;top:0;align-self:start;height:100vh;overflow:auto}
+@media (max-width:860px){aside{position:static;height:auto;padding:28px 20px 32px}}
+aside ::selection{background:var(--on-panel);color:var(--panel)}
+aside :focus-visible{outline-color:var(--on-panel)}
+h1{font:700 2.25rem/1.06 var(--display);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+@media (max-width:560px){h1{font-size:1.9rem}}
+.sub{margin:0 0 36px;color:var(--on-panel-dim);font-size:.95rem;max-width:34ch}
+.field{border:0;padding:0;margin:0 0 28px;min-width:0}
+.field>legend,.field>label.lbl{font-weight:600;font-size:.95rem;padding:0;margin:0 0 10px;display:block}
+.lenrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+.lenrow label{font-weight:600;font-size:.95rem}
+.lenrow output{font:700 2rem/1 var(--display);letter-spacing:-.02em}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;cursor:pointer;--p:25%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--on-panel) var(--p),var(--panel-line) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--panel-line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--on-panel)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--on-panel);border:0;margin-top:-9px;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s var(--ease)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--on-panel);border:0;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+.ticks{display:flex;justify-content:space-between;font:400 .75rem var(--mono);color:var(--on-panel-dim);margin-top:2px}
+
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--panel-line);border-radius:8px;cursor:pointer;font-weight:500;transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+.opt:hover{border-color:var(--on-panel-dim)}
+.opt:has(input:checked){background:rgba(242,251,252,.12);border-color:var(--on-panel)}
+.opt:has(input:focus-visible){outline:2px solid var(--on-panel);outline-offset:3px}
+.opt .set{margin-left:auto;font:400 .8rem var(--mono);color:var(--on-panel-dim)}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;flex:none;width:18px;height:18px;margin:0;border:1.5px solid var(--on-panel-dim);border-radius:4px;display:grid;place-content:center;cursor:pointer}
+input[type=checkbox]:checked{background:var(--on-panel);border-color:var(--on-panel)}
+input[type=checkbox]:checked::after{content:"";width:9px;height:5px;border:2px solid var(--panel);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.opt.wide{align-items:flex-start;line-height:1.35}
+.opt.wide input{margin-top:2px}
+
+select{width:100%;appearance:none;-webkit-appearance:none;font:inherit;color:var(--on-panel);background:var(--panel-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f2fbfc' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--panel-line);border-radius:8px;padding:11px 40px 11px 14px;cursor:pointer}
+select:hover{border-color:var(--on-panel-dim)}
+select option{background:#fff;color:#0d1b1f}
+
+/* ---------- main ---------- */
+main{padding:40px clamp(20px,4vw,56px) 56px;max-width:960px;width:100%}
+@media (max-width:860px){main{padding-top:28px}}
+section+section{margin-top:56px}
+h2{font:650 1.2rem/1.2 var(--display);letter-spacing:-.01em;margin:0 0 18px}
+
+.readout{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.readout .k{margin:0 0 6px;color:var(--muted);font-size:.9rem}
+.readout .v{margin:0;font:700 clamp(2rem,5.6vw,3.4rem)/1.05 var(--display);letter-spacing:-.025em;overflow-wrap:anywhere}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:999px;font-weight:700;font-size:.9rem;background:var(--b,var(--muted));color:var(--bt,#fff)}
+.badge::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.85}
+dl.facts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+@media (max-width:560px){dl.facts{grid-template-columns:1fr}}
+dl.facts>div{padding:14px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+dl.facts dt{color:var(--muted);font-size:.9rem}
+dl.facts dd{margin:0;font:500 1.05rem var(--mono);text-align:right;overflow-wrap:anywhere}
+sup{font-size:.62em;line-height:0}
+.formula{margin:20px 0 0;font:400 .85rem/1.6 var(--mono);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;white-space:pre}
+.formula:empty{display:none}
+.note{color:var(--muted);font-size:.9rem;margin:14px 0 0;max-width:68ch}
+
+/* strength bands behind the bars */
+.axis,.row{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 52px;gap:6px 16px;align-items:center}
+@media (max-width:560px){.axis,.row{grid-template-columns:minmax(0,1fr) 44px}.axis>i{display:none}.row .track{grid-column:1/-1;grid-row:2}}
+.axis{margin-bottom:6px}
+.axis .zones{display:flex;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.axis .zones span{padding-left:4px;overflow:hidden}
+.axis .zones span:nth-child(1){flex:40}.axis .zones span:nth-child(2){flex:20}.axis .zones span:nth-child(3){flex:20}.axis .zones span:nth-child(4){flex:20}
+@media (max-width:560px){.axis .zones{grid-column:1/-1}}
+.row{padding:9px 0;border-top:1px solid var(--line)}
+.row[hidden]{display:none}
+.row .nm{font-weight:500;line-height:1.3}
+.row .tm{display:block;font-weight:400;font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.row .bt{font:500 .9rem var(--mono);text-align:right}
+.track{height:20px;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,var(--zone-weak) 0 40%,var(--zone-fair) 40% 60%,var(--zone-strong) 60% 80%,var(--zone-great) 80% 100%)}
+.fill{height:100%;width:0;background:var(--others);border-radius:0 3px 3px 0;transition:width .55s var(--ease)}
+.row.me .fill{background:var(--me)}
+.row.me .nm{font-weight:700}
+.row.me .bt{font-weight:700}
+
+button{font:600 .95rem var(--body);background:var(--panel);color:var(--on-panel);border:0;border-radius:8px;padding:11px 20px;cursor:pointer;transition:background-color .2s var(--ease),transform .2s var(--ease)}
+button:hover:not(:disabled){background:var(--panel-deep)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.6;cursor:progress}
+@media (prefers-color-scheme:dark){button{background:var(--me);color:#06242b}button:hover:not(:disabled){background:#9be3ef}}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:.9rem}
+th{font-weight:600;color:var(--muted);font-size:.85rem}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}
+td{font-family:var(--mono)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:first-child{font-family:var(--body)}
 .ok{color:var(--good);font-weight:700}.no{color:var(--bad);font-weight:700}
-footer{color:var(--muted);font-size:.8rem;margin-top:24px}
+.tablewrap{overflow-x:auto}
+footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Password Policy Analyzer</h1>
-  <p class="sub">Struktur Diskret: rule of product and inclusion-exclusion applied to password security.</p>
+<div class="shell">
 
-  <div class="grid">
-    <section class="card">
-      <h2>Policy input</h2>
-      <div class="row"><label for="len">Password length</label><span class="big" id="lenVal">8</span></div>
+  <aside>
+    <h1>Password Policy Analyzer</h1>
+    <p class="sub">Struktur Diskret: rule of product and inclusion-exclusion applied to password security.</p>
+
+    <div class="field">
+      <div class="lenrow"><label for="len">Password length</label><output id="lenVal" for="len">8</output></div>
       <input type="range" id="len" min="4" max="24" value="8">
+      <div class="ticks" aria-hidden="true"><span>4</span><span>24</span></div>
+    </div>
 
-      <label>Character classes</label>
-      <div class="chips" id="chips">
-        <label class="chip"><input type="checkbox" value="lower" checked> a-z <small>26</small></label>
-        <label class="chip"><input type="checkbox" value="upper" checked> A-Z <small>26</small></label>
-        <label class="chip"><input type="checkbox" value="digit" checked> 0-9 <small>10</small></label>
-        <label class="chip"><input type="checkbox" value="symbol"> !@# <small>25</small></label>
+    <fieldset class="field" id="chips">
+      <legend>Character classes</legend>
+      <div class="opts">
+        <label class="opt"><input type="checkbox" value="lower" checked> a-z <span class="set">26</span></label>
+        <label class="opt"><input type="checkbox" value="upper" checked> A-Z <span class="set">26</span></label>
+        <label class="opt"><input type="checkbox" value="digit" checked> 0-9 <span class="set">10</span></label>
+        <label class="opt"><input type="checkbox" value="symbol"> !@# <span class="set">25</span></label>
       </div>
+    </fieldset>
 
-      <label class="chip" style="margin-top:14px;border-radius:10px">
-        <input type="checkbox" id="req" checked> Require at least one of each selected class
-      </label>
+    <div class="field">
+      <label class="opt wide"><input type="checkbox" id="req" checked> Require at least one of each selected class</label>
+    </div>
 
-      <label for="rate">Attacker speed</label>
+    <div class="field" style="margin-bottom:0">
+      <label class="lbl" for="rate">Attacker speed</label>
       <select id="rate">
         <option value="1e4">10,000 guesses/sec (online, rate-limited)</option>
         <option value="1e9">1 billion guesses/sec (single GPU)</option>
         <option value="1e10" selected>10 billion guesses/sec (strong attacker)</option>
         <option value="1e12">1 trillion guesses/sec (GPU cluster)</option>
       </select>
-    </section>
+    </div>
+  </aside>
 
-    <section class="card">
-      <h2>Result</h2>
-      <div class="stats">
-        <div class="stat"><span>Valid passwords</span><b id="count">-</b></div>
-        <div class="stat"><span>Entropy</span><b id="bits">-</b></div>
-        <div class="stat"><span>Avg. crack time</span><b id="time">-</b></div>
+  <main>
+    <section aria-labelledby="h-result">
+      <h2 id="h-result">Result</h2>
+      <div aria-live="polite">
+        <div class="readout">
+          <div>
+            <p class="k">Avg. crack time</p>
+            <p class="v" id="time">-</p>
+          </div>
+          <span class="badge" id="badge">-</span>
+        </div>
+        <dl class="facts">
+          <div><dt>Valid passwords</dt><dd id="count">-</dd></div>
+          <div><dt>Entropy</dt><dd id="bits">-</dd></div>
+        </dl>
       </div>
-      <span class="badge" id="badge">-</span>
       <div class="formula" id="formula"></div>
       <p class="note">Assumes the password is chosen uniformly at random. Real users pick predictable passwords, so dictionary attacks are faster than these numbers.</p>
     </section>
-  </div>
 
-  <section class="card full">
-    <h2>Policy comparison (entropy in bits)</h2>
-    <div class="bars" id="bars"></div>
-    <p class="note">Longer passwords grow the search space exponentially. Extra classes only grow the base.</p>
-  </section>
+    <section aria-labelledby="h-compare">
+      <h2 id="h-compare">Policy comparison (entropy in bits)</h2>
+      <div class="axis" aria-hidden="true"><span></span><div class="zones"><span>Weak</span><span>Fair</span><span>Strong</span><span>Very strong</span></div><i></i></div>
+      <div id="bars"></div>
+      <p class="note">Longer passwords grow the search space exponentially. Extra classes only grow the base.</p>
+    </section>
 
-  <section class="card full">
-    <h2>Model verification</h2>
-    <p class="note" style="margin-top:0">Checks the inclusion-exclusion formula against brute-force enumeration of every possible string.</p>
-    <button id="verify">Run verification</button>
-    <table id="vtable" hidden>
-      <thead><tr><th>Case</th><th>Formula</th><th>Brute force</th><th>Match</th></tr></thead>
-      <tbody></tbody>
-    </table>
-  </section>
+    <section aria-labelledby="h-verify">
+      <h2 id="h-verify">Model verification</h2>
+      <p class="note" style="margin-top:0">Checks the inclusion-exclusion formula against brute-force enumeration of every possible string.</p>
+      <p style="margin:16px 0 0"><button id="verify">Run verification</button></p>
+      <div class="tablewrap">
+        <table id="vtable" hidden>
+          <thead><tr><th>Case</th><th>Formula</th><th>Brute force</th><th>Match</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
 
-  <footer>Group project, Struktur Diskret 2026/2027. Counting is done with BigInt, so numbers are exact.</footer>
+    <footer>Group project, Struktur Diskret 2026/2027. Counting is done with BigInt, so numbers are exact.</footer>
+  </main>
 </div>
 
 <script>
@@ -152,57 +244,36 @@ function log10Big(b){
 }
 const bitsOf = b => b > 0n ? log10Big(b) * 3.321928095 : 0;
 
+const sci = (m, e) => m + " &times; 10<sup>" + e + "</sup>";
+const exp = x => { const [m,e] = x.toExponential(2).split("e"); return sci(m, +e); };
+
 function fmtBig(b){
   const s = b.toString();
   if(s.length <= 9) return Number(s).toLocaleString("en-US");
-  return s[0] + "." + s.slice(1,4) + " x 10^" + (s.length-1);
+  return sci(s[0] + "." + s.slice(1,4), s.length-1);
 }
 
 function fmtTime(sec){
   const y = 365*24*3600;
-  if(sec >= 1000*y) return (sec/y).toExponential(2) + " years";
+  if(sec >= 1000*y) return exp(sec/y) + " years";
   if(sec >= y) return (sec/y).toLocaleString("en-US",{maximumFractionDigits:1}) + " years";
   if(sec >= 86400) return (sec/86400).toLocaleString("en-US",{maximumFractionDigits:1}) + " days";
   if(sec >= 3600) return (sec/3600).toFixed(1) + " hours";
   if(sec >= 60) return (sec/60).toFixed(1) + " minutes";
   if(sec >= 1) return sec.toFixed(1) + " seconds";
-  return "< 1 second";
+  return "under 1 second";
 }
 
+/* [label, background, text colour] */
 function strength(bits){
-  if(bits < 40) return ["Weak","var(--bad)"];
-  if(bits < 60) return ["Fair","var(--warn)"];
-  if(bits < 80) return ["Strong","var(--good)"];
-  return ["Very strong","var(--good)"];
+  if(bits < 40) return ["Weak","var(--bad)","#fff"];
+  if(bits < 60) return ["Fair","var(--warn)","#1a1300"];
+  if(bits < 80) return ["Strong","var(--good)","#fff"];
+  return ["Very strong","var(--great)","#fff"];
 }
 
 const $ = id => document.getElementById(id);
 const selected = () => [...document.querySelectorAll("#chips input:checked")].map(i=>i.value);
-
-function update(){
-  const L = +$("len").value;
-  $("lenVal").textContent = L;
-  const cls = selected(), req = $("req").checked, rate = +$("rate").value;
-  if(cls.length === 0){
-    $("count").textContent = $("bits").textContent = $("time").textContent = "-";
-    $("badge").textContent = "Pick a class"; $("badge").style.background = "var(--muted)";
-    $("formula").textContent = ""; drawBars(null); return;
-  }
-  const n = cls.reduce((a,c)=>a+CL[c],0);
-  const count = countValid(L, cls, req);
-  const bits = bitsOf(count);
-  $("count").textContent = count > 0n ? fmtBig(count) : "0 (impossible)";
-  $("bits").textContent = bits.toFixed(1) + " bits";
-  $("time").textContent = count > 0n ? fmtTime(Number(count)/2/rate) : "-";
-  const [label,color] = strength(bits);
-  $("badge").textContent = label; $("badge").style.background = color;
-  $("formula").textContent = req && cls.length > 1
-    ? "N = " + n + ", L = " + L + ", required = " + cls.length + " classes\n" +
-      "valid = sum over S of (-1)^|S| (N - |S chars|)^L\n" +
-      "      = " + (1<<cls.length) + " terms, computed exactly with BigInt"
-    : "valid = N^L = " + n + "^" + L + "  (rule of product)";
-  drawBars({name:"Your policy", L, cls, req});
-}
 
 const PRESETS = [
   {name:"6 lowercase", L:6, cls:["lower"], req:false},
@@ -212,15 +283,59 @@ const PRESETS = [
   {name:"16 lowercase", L:16, cls:["lower"], req:false}
 ];
 
-function drawBars(me){
-  const rows = me ? [...PRESETS, Object.assign({me:true}, me)] : PRESETS;
-  const max = 100;
-  $("bars").innerHTML = rows.map(p=>{
-    const b = bitsOf(countValid(p.L, p.cls, p.req));
-    return '<div class="br'+(p.me?' me':'')+'"><span>'+p.name+'</span>'+
-      '<div class="track"><div class="fill" style="width:'+Math.min(100,b/max*100)+'%"></div></div>'+
-      '<span>'+b.toFixed(1)+'</span></div>';
-  }).join("");
+/* Rows are built once so bar widths can animate between updates. */
+const ROWS = [...PRESETS, {name:"Your policy", me:true}].map(p => {
+  const el = document.createElement("div");
+  el.className = "row" + (p.me ? " me" : "");
+  el.innerHTML = '<span class="nm"></span><div class="track"><div class="fill"></div></div><span class="bt"></span>';
+  return {p, el, nm:el.children[0], fill:el.children[1].firstChild, bt:el.children[2]};
+});
+ROWS.forEach(r => $("bars").appendChild(r.el));
+
+function drawBars(me, rate){
+  ROWS.forEach(r => {
+    const p = r.p.me ? me : r.p;
+    r.el.hidden = !p;
+    if(!p) return;
+    const count = countValid(p.L, p.cls, p.req), b = bitsOf(count);
+    r.nm.innerHTML = r.p.name + '<span class="tm">' + (count > 0n ? fmtTime(Number(count)/2/rate) : "no valid password") + '</span>';
+    r.fill.style.width = Math.min(100, b) + "%";
+    r.bt.textContent = b.toFixed(1);
+  });
+}
+
+function setBadge(label, bg, fg){
+  const b = $("badge"); b.textContent = label; b.style.setProperty("--b", bg); b.style.setProperty("--bt", fg);
+}
+
+function update(){
+  const len = $("len"), L = +len.value;
+  $("lenVal").textContent = L;
+  len.style.setProperty("--p", ((L - len.min) / (len.max - len.min) * 100) + "%");
+  const cls = selected(), req = $("req").checked, rate = +$("rate").value;
+  if(cls.length === 0){
+    $("count").textContent = $("bits").textContent = $("time").textContent = "-";
+    setBadge("Pick a class", "var(--muted)", "#fff");
+    $("formula").textContent = ""; drawBars(null, rate); return;
+  }
+  const n = cls.reduce((a,c)=>a+CL[c],0);
+  const count = countValid(L, cls, req);
+  const bits = bitsOf(count);
+  $("count").innerHTML = count > 0n ? fmtBig(count) : "0";
+  $("bits").textContent = bits.toFixed(1) + " bits";
+  if(count > 0n){
+    $("time").innerHTML = fmtTime(Number(count)/2/rate);
+    const [label,bg,fg] = strength(bits); setBadge(label, bg, fg);
+  } else {
+    $("time").textContent = "Impossible";
+    setBadge("Length is below the " + cls.length + " required classes", "var(--bad)", "#fff");
+  }
+  $("formula").textContent = req && cls.length > 1
+    ? "N = " + n + ", L = " + L + ", required = " + cls.length + " classes\n" +
+      "valid = sum over S of (-1)^|S| (N - |S chars|)^L\n" +
+      "      = " + (1<<cls.length) + " terms, computed exactly with BigInt"
+    : "valid = N^L = " + n + "^" + L + "  (rule of product)";
+  drawBars({L, cls, req}, rate);
 }
 
 /* Brute-force check: enumerate all strings over the alphabet, test the policy directly */
