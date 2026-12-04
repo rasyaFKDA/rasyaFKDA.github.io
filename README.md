@@ -1,4 +1,3 @@
-# rasyaFKDA.github.io
 # Password Checker
 ### A Mathematical Approach to Password Strength Analysis
 
